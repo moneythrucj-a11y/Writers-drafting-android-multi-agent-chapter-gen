@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidNovelStatus(status) {
+      return status in ['PLANNING', 'DRAFTING', 'COMPLETE', 'REVISING'];
+    }
+
+    function isValidChapterStatus(status) {
+      return status in ['OUTLINED', 'QUEUED', 'DRAFTING', 'POLISHING', 'COMPLETE', 'ERROR'];
+    }
+
+    function isValidResearchSource(source) {
+      return source in ['WIKIPEDIA', 'OPEN_LIBRARY', 'GUTENBERG', 'CROSSREF', 'DATAMUSE', 'AI_BRIEF', 'CUSTOM'];
+    }
+
+    function isValidNovel(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60 &&
+        data.targetChapterCount is int && data.targetChapterCount >= 1 && data.targetChapterCount <= 40 &&
+        data.targetWordsPerChapter is int && data.targetWordsPerChapter >= 300 && data.targetWordsPerChapter <= 5000 &&
+        data.agentConcurrency is int && data.agentConcurrency >= 1 && data.agentConcurrency <= 5 &&
+        data.status is string && isValidNovelStatus(data.status) &&
+        data.totalWords is int && data.totalWords >= 0 && data.totalWords <= 2000000 &&
+        data.completedChapters is int && data.completedChapters >= 0 && data.completedChapters <= 100 &&
+        isValidOptionalString(data, 'subtitle', 200) &&
+        isValidOptionalString(data, 'authorName', 100) &&
+        isValidOptionalString(data, 'tone', 100) &&
+        isValidOptionalString(data, 'premise', 2500) &&
+        isValidOptionalString(data, 'plotStructure', 80) &&
+        isValidOptionalString(data, 'setting', 1500) &&
+        isValidOptionalString(data, 'themes', 600) &&
+        isValidOptionalString(data, 'artStyle', 120) &&
+        isValidOptionalString(data, 'coverPrompt', 1200) &&
+        isValidOptionalString(data, 'coverFileName', 200) &&
+        isValidOptionalString(data, 'synopsis', 4000) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCharacter(data, userId, novelId) {
+      return data.userId is string && data.userId == userId &&
+        data.novelId is string && data.novelId == novelId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 80 &&
+        isValidOptionalString(data, 'archetype', 100) &&
+        isValidOptionalString(data, 'age', 40) &&
+        isValidOptionalString(data, 'appearance', 1200) &&
+        isValidOptionalString(data, 'personality', 1200) &&
+        isValidOptionalString(data, 'backstory', 2500) &&
+        isValidOptionalString(data, 'motivation', 1200) &&
+        isValidOptionalString(data, 'arc', 1200) &&
+        isValidOptionalString(data, 'voiceNotes', 800) &&
+        isValidOptionalString(data, 'relationships', 1200) &&
+        isValidOptionalString(data, 'portraitFileName', 200) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChapter(data, userId, novelId) {
+      return data.userId is string && data.userId == userId &&
+        data.novelId is string && data.novelId == novelId &&
+        data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 100000 &&
+        data.status is string && isValidChapterStatus(data.status) &&
+        data.draftRevision is int && data.draftRevision >= 0 && data.draftRevision <= 1000 &&
+        (!('keyCharacters' in data) || (
+          data.keyCharacters is list &&
+          data.keyCharacters.size() <= 15 &&
+          (data.keyCharacters.size() == 0 || data.keyCharacters[0] is string)
+        )) &&
+        isValidOptionalString(data, 'actLabel', 80) &&
+        isValidOptionalString(data, 'outlineBeat', 2500) &&
+        isValidOptionalString(data, 'sceneGoals', 1500) &&
+        isValidOptionalString(data, 'content', 150000) &&
+        isValidOptionalString(data, 'summary', 2500) &&
+        isValidOptionalString(data, 'agentName', 80) &&
+        isValidOptionalString(data, 'errorMessage', 1000) &&
+        isValidOptionalString(data, 'imagePrompt', 1200) &&
+        isValidOptionalString(data, 'imageFileName', 200) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResearchItem(data, userId, novelId) {
+      return data.userId is string && data.userId == userId &&
+        data.novelId is string && data.novelId == novelId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.source is string && isValidResearchSource(data.source) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.useInDrafting is bool &&
+        (!('tags' in data) || (
+          data.tags is list &&
+          data.tags.size() <= 10 &&
+          (data.tags.size() == 0 || data.tags[0] is string)
+        )) &&
+        isValidOptionalString(data, 'summary', 2000) &&
+        isValidOptionalString(data, 'excerpt', 12000) &&
+        isValidOptionalString(data, 'sourceUrl', 1000) &&
+        isValidOptionalString(data, 'authorOrMeta', 300) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/novels/{novelId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(novelId);
+      allow create: if isOwner(userId) && isValidId(novelId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'genre', 'targetChapterCount', 'targetWordsPerChapter',
+          'agentConcurrency', 'status', 'totalWords', 'completedChapters',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'subtitle', 'authorName', 'genre', 'tone', 'premise',
+          'plotStructure', 'setting', 'themes', 'targetChapterCount', 'targetWordsPerChapter',
+          'agentConcurrency', 'artStyle', 'coverPrompt', 'coverFileName', 'status',
+          'totalWords', 'completedChapters', 'synopsis', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidNovel(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(novelId) &&
+        isValidNovel(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'authorName', 'genre', 'tone', 'premise',
+          'plotStructure', 'setting', 'themes', 'targetChapterCount', 'targetWordsPerChapter',
+          'agentConcurrency', 'artStyle', 'coverPrompt', 'coverFileName', 'status',
+          'totalWords', 'completedChapters', 'synopsis', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(novelId);
+
+      match /characters/{characterId} {
+        allow list: if isOwner(userId) && isValidId(novelId);
+        allow get: if isOwner(userId) && isValidId(novelId) && isValidId(characterId);
+        allow create: if isOwner(userId) && isValidId(novelId) && isValidId(characterId) &&
+          incoming().keys().hasAll(['userId', 'novelId', 'name', 'role', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'name', 'role', 'archetype', 'age', 'appearance',
+            'personality', 'backstory', 'motivation', 'arc', 'voiceNotes',
+            'relationships', 'portraitFileName', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidCharacter(incoming(), userId, novelId);
+
+        allow update: if isOwner(userId) && isValidId(novelId) && isValidId(characterId) &&
+          isValidCharacter(incoming(), userId, novelId) &&
+          incoming().userId == existing().userId &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'role', 'archetype', 'age', 'appearance', 'personality',
+            'backstory', 'motivation', 'arc', 'voiceNotes', 'relationships',
+            'portraitFileName', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(novelId) && isValidId(characterId);
+      }
+
+      match /chapters/{chapterId} {
+        allow list: if isOwner(userId) && isValidId(novelId);
+        allow get: if isOwner(userId) && isValidId(novelId) && isValidId(chapterId);
+        allow create: if isOwner(userId) && isValidId(novelId) && isValidId(chapterId) &&
+          incoming().keys().hasAll([
+            'userId', 'novelId', 'chapterNumber', 'title', 'wordCount',
+            'status', 'draftRevision', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'chapterNumber', 'title', 'actLabel', 'outlineBeat',
+            'keyCharacters', 'sceneGoals', 'content', 'summary', 'wordCount', 'status',
+            'agentName', 'errorMessage', 'imagePrompt', 'imageFileName', 'draftRevision',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidChapter(incoming(), userId, novelId);
+
+        allow update: if isOwner(userId) && isValidId(novelId) && isValidId(chapterId) &&
+          isValidChapter(incoming(), userId, novelId) &&
+          incoming().userId == existing().userId &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'chapterNumber', 'title', 'actLabel', 'outlineBeat', 'keyCharacters',
+            'sceneGoals', 'content', 'summary', 'wordCount', 'status', 'agentName',
+            'errorMessage', 'imagePrompt', 'imageFileName', 'draftRevision', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(novelId) && isValidId(chapterId);
+      }
+
+      match /research/{itemId} {
+        allow list: if isOwner(userId) && isValidId(novelId);
+        allow get: if isOwner(userId) && isValidId(novelId) && isValidId(itemId);
+        allow create: if isOwner(userId) && isValidId(novelId) && isValidId(itemId) &&
+          incoming().keys().hasAll([
+            'userId', 'novelId', 'title', 'source', 'category',
+            'useInDrafting', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'novelId', 'title', 'source', 'category', 'summary',
+            'excerpt', 'sourceUrl', 'authorOrMeta', 'tags', 'useInDrafting',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidResearchItem(incoming(), userId, novelId);
+
+        allow update: if isOwner(userId) && isValidId(novelId) && isValidId(itemId) &&
+          isValidResearchItem(incoming(), userId, novelId) &&
+          incoming().userId == existing().userId &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'source', 'category', 'summary', 'excerpt',
+            'sourceUrl', 'authorOrMeta', 'tags', 'useInDrafting', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(novelId) && isValidId(itemId);
+      }
+    }
+  }
+}

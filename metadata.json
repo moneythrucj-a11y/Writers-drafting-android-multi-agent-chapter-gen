@@ -1,0 +1,6 @@
+{
+  "name": "QuillForge",
+  "description": "AI novel writing studio with customizable plot outlines, character generators, simultaneous multi-agent chapter drafting, cover and chapter artwork generation, and multi-format manuscript export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

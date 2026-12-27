@@ -1,0 +1,376 @@
+{
+  "entities": {
+    "Novel": {
+      "title": "Novel",
+      "description": "A user-owned AI-assisted novel project containing premise, outline structure, agent concurrency settings, and cover metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Novel title (1-160 characters)."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional subtitle or tagline."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Pen name or author credit."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Primary literary genre."
+        },
+        "tone": {
+          "type": "string",
+          "description": "Narrative voice and mood."
+        },
+        "premise": {
+          "type": "string",
+          "description": "Core story premise and logline."
+        },
+        "plotStructure": {
+          "type": "string",
+          "description": "Structural framework such as Three-Act or Hero's Journey."
+        },
+        "setting": {
+          "type": "string",
+          "description": "World-building, era, and primary locations."
+        },
+        "themes": {
+          "type": "string",
+          "description": "Core literary themes and motifs."
+        },
+        "targetChapterCount": {
+          "type": "integer",
+          "description": "Planned number of chapters (1-40)."
+        },
+        "targetWordsPerChapter": {
+          "type": "integer",
+          "description": "Target word count per drafted chapter (300-5000)."
+        },
+        "agentConcurrency": {
+          "type": "integer",
+          "description": "Number of simultaneous chapter drafting agents (1-5)."
+        },
+        "artStyle": {
+          "type": "string",
+          "description": "Visual art direction for cover and chapter illustrations."
+        },
+        "coverPrompt": {
+          "type": "string",
+          "description": "Prompt used to generate the book cover."
+        },
+        "coverFileName": {
+          "type": "string",
+          "description": "Local filename inside filesDir/artwork/{novelId}/ for the generated cover image."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "DRAFTING", "COMPLETE", "REVISING"],
+          "description": "Current manuscript workflow status."
+        },
+        "totalWords": {
+          "type": "integer",
+          "description": "Aggregate manuscript word count."
+        },
+        "completedChapters": {
+          "type": "integer",
+          "description": "Number of completed chapters."
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Full back-cover synopsis and executive summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on mutation."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "genre",
+        "targetChapterCount",
+        "targetWordsPerChapter",
+        "agentConcurrency",
+        "status",
+        "totalWords",
+        "completedChapters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NovelCharacter": {
+      "title": "NovelCharacter",
+      "description": "A character dossier belonging to a novel project.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "novelId": {
+          "type": "string",
+          "description": "Parent novel document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Character full name (1-120 characters)."
+        },
+        "role": {
+          "type": "string",
+          "description": "Narrative role such as Protagonist or Antagonist."
+        },
+        "archetype": {
+          "type": "string",
+          "description": "Character archetype."
+        },
+        "age": {
+          "type": "string",
+          "description": "Age or lifespan description."
+        },
+        "appearance": {
+          "type": "string",
+          "description": "Physical appearance notes."
+        },
+        "personality": {
+          "type": "string",
+          "description": "Traits, temperament, and flaws."
+        },
+        "backstory": {
+          "type": "string",
+          "description": "Origin and formative history."
+        },
+        "motivation": {
+          "type": "string",
+          "description": "Primary desires, stakes, and goals."
+        },
+        "arc": {
+          "type": "string",
+          "description": "Internal and external transformation arc."
+        },
+        "voiceNotes": {
+          "type": "string",
+          "description": "Dialogue style and speech quirks."
+        },
+        "relationships": {
+          "type": "string",
+          "description": "Connections to other cast members."
+        },
+        "portraitFileName": {
+          "type": "string",
+          "description": "Local filename for generated character portrait."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "novelId", "name", "role", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A novel chapter containing outline beat, prose draft, agent status, and illustration prompt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "novelId": {
+          "type": "string",
+          "description": "Parent novel document ID."
+        },
+        "chapterNumber": {
+          "type": "integer",
+          "description": "1-based sequential chapter index."
+        },
+        "title": {
+          "type": "string",
+          "description": "Chapter heading title."
+        },
+        "actLabel": {
+          "type": "string",
+          "description": "Act or structural section label."
+        },
+        "outlineBeat": {
+          "type": "string",
+          "description": "Detailed scene-by-scene beat sheet."
+        },
+        "keyCharacters": {
+          "type": "array",
+          "description": "Bounded list of character names appearing in this chapter."
+        },
+        "sceneGoals": {
+          "type": "string",
+          "description": "Dramatic tension and chapter goal."
+        },
+        "content": {
+          "type": "string",
+          "description": "Drafted or edited chapter manuscript prose."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise continuity recap used by multi-agent drafters."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Current word count of chapter prose."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OUTLINED", "QUEUED", "DRAFTING", "POLISHING", "COMPLETE", "ERROR"],
+          "description": "Multi-agent drafting status."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "Name of the agent assigned to this chapter."
+        },
+        "errorMessage": {
+          "type": "string",
+          "description": "Most recent AI or network error message if status is ERROR."
+        },
+        "imagePrompt": {
+          "type": "string",
+          "description": "Prompt for generating the chapter illustration."
+        },
+        "imageFileName": {
+          "type": "string",
+          "description": "Local filename for the generated chapter artwork."
+        },
+        "draftRevision": {
+          "type": "integer",
+          "description": "Revision counter incremented on redraft or polish."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "novelId",
+        "chapterNumber",
+        "title",
+        "wordCount",
+        "status",
+        "draftRevision",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResearchItem": {
+      "title": "ResearchItem",
+      "description": "A saved online search reference, literary/academic citation, author note, or AI-synthesized writer's brief scoped to a novel.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "novelId": {
+          "type": "string",
+          "description": "Parent novel document ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reference title (1-200 characters)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["WIKIPEDIA", "OPEN_LIBRARY", "GUTENBERG", "CROSSREF", "DATAMUSE", "AI_BRIEF", "CUSTOM"],
+          "description": "Origin database or note type."
+        },
+        "category": {
+          "type": "string",
+          "description": "Research category label (e.g., Worldbuilding, History, Literature)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise summary shown in lists and injected into AI prompts."
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Detailed excerpt, citation details, or full brief text."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Optional source web URL for verification and citation."
+        },
+        "authorOrMeta": {
+          "type": "string",
+          "description": "Author name, publication year, journal, or metadata label."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 10 short topic tags."
+        },
+        "useInDrafting": {
+          "type": "boolean",
+          "description": "Whether this item should be injected into AI outline, cast, and chapter drafting prompts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "novelId",
+        "title",
+        "source",
+        "category",
+        "useInDrafting",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/novels/{novelId}": {
+      "schema": { "$ref": "#/entities/Novel" },
+      "description": "User-owned novel projects."
+    },
+    "/users/{userId}/novels/{novelId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/NovelCharacter" },
+      "description": "Character dossiers scoped to a novel."
+    },
+    "/users/{userId}/novels/{novelId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Outlined and drafted chapters scoped to a novel."
+    },
+    "/users/{userId}/novels/{novelId}/research/{itemId}": {
+      "schema": { "$ref": "#/entities/ResearchItem" },
+      "description": "Saved online research references, notes, and AI briefs scoped to a novel."
+    }
+  }
+}
